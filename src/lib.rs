@@ -6,6 +6,7 @@
 //! Wire-compatible with mosh 1.3/1.4 servers.
 
 pub mod client;
+pub mod clipboard;
 pub mod complete;
 pub mod console;
 pub mod crypto;

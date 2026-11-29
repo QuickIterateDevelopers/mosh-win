@@ -8,6 +8,7 @@ use std::net::SocketAddr;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 
+use crate::clipboard;
 use crate::complete::Complete;
 use crate::console;
 use crate::network::{Connection, Datagram};
@@ -97,6 +98,12 @@ impl Client {
         /* calculate minimal difference from where we are */
         let diff = self.display.new_frame(!self.repaint_requested, &self.local_framebuffer, &new_state);
         self.write(&diff);
+        /* OSC 52: set the local clipboard too, in case the console host drops the sequence */
+        if !self.headless && new_state.clipboard() != self.local_framebuffer.clipboard() {
+            if let Some(text) = clipboard::decode_osc52(new_state.clipboard()) {
+                clipboard::set_text(&text);
+            }
+        }
         self.repaint_requested = false;
         self.local_framebuffer = new_state;
     }
