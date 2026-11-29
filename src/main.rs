@@ -38,6 +38,7 @@ Options:
                              how to find the server's IP: resolve the ssh host name
                              locally [default], or use the address the server saw
   -h, --help                 this message
+  -v, --version              print the version
 
 Escape sequence: Ctrl-^ .  quits.  Ctrl-^ ^  sends a literal Ctrl-^.";
 
@@ -87,6 +88,10 @@ fn parse_args() -> Result<Args> {
         match name.as_str() {
             "-h" | "--help" => {
                 println!("{USAGE}");
+                std::process::exit(0);
+            }
+            "-v" | "--version" => {
+                println!("mosh-win {}", env!("CARGO_PKG_VERSION"));
                 std::process::exit(0);
             }
             "-a" => a.predict = DisplayPreference::Always,
