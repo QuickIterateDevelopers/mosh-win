@@ -19,16 +19,16 @@ stock `mosh-server` on Linux/macOS/BSD:
 
 ## Download
 
-[mosh-win-0.1.1-x86_64-windows.zip](docs/mosh-win-0.1.1-x86_64-windows.zip) (Windows 10/11, x64;
+[mosh-win-0.1.2-x86_64-windows.zip](docs/mosh-win-0.1.2-x86_64-windows.zip) (Windows 10/11, x64;
 a single `mosh-win.exe`, no installer). SHA-256 checksums are in
 [docs/SHA256SUMS.txt](docs/SHA256SUMS.txt):
 
 ```
-42fa7e1b0c4d307f148cb8b0271bcb88399abbbc81560d3ff31565c3ff3ff341  mosh-win-0.1.1-x86_64-windows.zip
-2fbfb6eac1f093eeae36088e86c29e20e1aea16b89b813b3b1e2613d4ac16a62  mosh-win.exe
+f399e274c4a4645116e7b0412caf743f26facb972efe1464728e88ebb35a1663  mosh-win-0.1.2-x86_64-windows.zip
+7b8d7a0288e3d5f966e2d30f32df41d05be7b15e159e7ff7f7a641b108295e1b  mosh-win.exe
 ```
 
-Verify with `Get-FileHash .\mosh-win-0.1.1-x86_64-windows.zip`.
+Verify with `Get-FileHash .\mosh-win-0.1.2-x86_64-windows.zip`.
 
 ## Usage
 
