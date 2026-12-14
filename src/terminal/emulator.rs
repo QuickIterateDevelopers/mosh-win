@@ -10,7 +10,9 @@ use unicode_width::UnicodeWidthChar;
 
 use super::framebuffer::{Framebuffer, Hyperlink, Renditions};
 
-const MAXIMUM_CLIPBOARD_SIZE: usize = 16 * 1024;
+/// Longest OSC string kept, in characters. mosh-server 1.4 cuts OSC 52 copies at
+/// 16 KiB; this leaves room for a server built with a larger limit.
+const MAXIMUM_CLIPBOARD_SIZE: usize = 4 * 1024 * 1024;
 
 /// wcwidth(): -1 unprintable, 0 combining, 1 or 2 columns.
 pub fn wcwidth(ch: char) -> i32 {
@@ -473,5 +475,21 @@ impl vte::Perform for Performer<'_> {
         let joined = params.join(&b';');
         let s: Vec<char> = String::from_utf8_lossy(&joined).chars().take(MAXIMUM_CLIPBOARD_SIZE).collect();
         self.osc(s);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use base64::Engine;
+
+    #[test]
+    fn long_osc52_is_kept_whole() {
+        let text = "あいう\n".repeat(50_000); // 500 KB of UTF-8, about 670 KB of base64
+        let b64 = base64::engine::general_purpose::STANDARD.encode(text.as_bytes());
+        let mut fb = Framebuffer::new(80, 24);
+        act(&mut fb, format!("\x1b]52;c;{}\x07", b64).as_bytes());
+        let got: String = fb.clipboard().iter().collect();
+        assert_eq!(got, b64);
     }
 }

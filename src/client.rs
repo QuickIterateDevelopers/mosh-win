@@ -102,7 +102,7 @@ impl Client {
         let diff = self.display.new_frame(!self.repaint_requested, &self.local_framebuffer, &new_state);
         self.write(&diff);
         /* OSC 52: set the local clipboard too, in case the console host drops the sequence */
-        if !self.headless && new_state.clipboard() != self.local_framebuffer.clipboard() {
+        if !self.headless && !new_state.same_clipboard(&self.local_framebuffer) {
             if let Some(text) = clipboard::decode_osc52(new_state.clipboard()) {
                 clipboard::set_text(&text);
             }

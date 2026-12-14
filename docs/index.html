@@ -719,14 +719,14 @@
     <p class="lede">単体の exe ひとつ。インストーラーは不要です。</p>
     <p class="cta-note">ソースコードはすべて GitHub で公開しています。</p>
     <div class="cta-row">
-      <a class="btn btn-primary" href="mosh-win-0.1.3-x86_64-windows.zip">mosh-win 0.1.3 をダウンロード（zip, 377KB）</a>
+      <a class="btn btn-primary" href="mosh-win-0.1.4-x86_64-windows.zip">mosh-win 0.1.4 をダウンロード（zip, 376KB）</a>
       <a class="btn btn-ghost" href="https://github.com/QuickIterateDevelopers/mosh-win" target="_blank" rel="noopener">ソースコード →</a>
     </div>
 
     <div class="hash">
       <div class="hash-label">SHA-256（<a href="SHA256SUMS.txt">SHA256SUMS.txt</a>）</div>
-      <code>05ed64bd2fe8f641248e1be443e994c7667eccb499d2384023d88714f11f19ff</code>
-      <div class="hash-label">確認方法：<code>Get-FileHash .\mosh-win-0.1.3-x86_64-windows.zip</code></div>
+      <code>54a2a15da3490433de06d699da55f7041cfe2b295dd39a598314bed9bc7e365d</code>
+      <div class="hash-label">確認方法：<code>Get-FileHash .\mosh-win-0.1.4-x86_64-windows.zip</code></div>
     </div>
 
     <div class="install-steps">
@@ -756,6 +756,15 @@
   <details>
     <summary>バージョン履歴</summary>
     <div class="versions">
+      <div class="ver">
+        <div class="tag">
+          <strong>0.1.4</strong>
+          <time>2026-12-14</time>
+        </div>
+        <ul>
+          <li>OSC 52 によるコピーが約 760 文字（日本語なら約 250 文字）を超えると Windows のクリップボードに入らなかったのを修正。最大 4 MiB まで受け取れます（標準の mosh-server 1.4 は 16 KiB までしか送らないため、それ以上は上限を上げた mosh-server が必要です）。</li>
+        </ul>
+      </div>
       <div class="ver">
         <div class="tag">
           <strong>0.1.3</strong>

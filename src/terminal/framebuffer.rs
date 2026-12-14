@@ -670,7 +670,8 @@ pub struct Framebuffer {
     rows: Vec<Rc<Row>>,
     icon_name: Vec<char>,
     window_title: Vec<char>,
-    clipboard: Vec<char>,
+    /// shared between the many framebuffer copies; an OSC 52 copy can be megabytes
+    clipboard: Rc<[char]>,
     bell_count: u32,
     title_initialized: bool,
     pub ds: DrawState,
@@ -681,7 +682,7 @@ impl PartialEq for Framebuffer {
         self.rows.len() == x.rows.len()
             && self.rows.iter().zip(x.rows.iter()).all(|(a, b)| Rc::ptr_eq(a, b) || **a == **b)
             && self.window_title == x.window_title
-            && self.clipboard == x.clipboard
+            && self.same_clipboard(x)
             && self.bell_count == x.bell_count
             && self.ds == x.ds
     }
@@ -695,7 +696,7 @@ impl Framebuffer {
             rows: vec![row; height as usize],
             icon_name: Vec::new(),
             window_title: Vec::new(),
-            clipboard: Vec::new(),
+            clipboard: Rc::from(Vec::new()),
             bell_count: 0,
             title_initialized: false,
             ds: DrawState::new(width, height),
@@ -828,7 +829,7 @@ impl Framebuffer {
         let nr = self.newrow();
         self.rows = vec![nr; h as usize];
         self.window_title.clear();
-        self.clipboard.clear();
+        self.clipboard = Rc::from(Vec::new());
         /* do not reset bell_count */
     }
 
@@ -899,7 +900,11 @@ impl Framebuffer {
         self.window_title = s;
     }
     pub fn set_clipboard(&mut self, s: Vec<char>) {
-        self.clipboard = s;
+        self.clipboard = Rc::from(s);
+    }
+    /// Cheap when both framebuffers share the clipboard (the usual case).
+    pub fn same_clipboard(&self, x: &Self) -> bool {
+        Rc::ptr_eq(&self.clipboard, &x.clipboard) || self.clipboard == x.clipboard
     }
     pub fn icon_name(&self) -> &[char] {
         &self.icon_name

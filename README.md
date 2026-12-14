@@ -19,16 +19,16 @@ stock `mosh-server` on Linux/macOS/BSD:
 
 ## Download
 
-[mosh-win-0.1.3-x86_64-windows.zip](docs/mosh-win-0.1.3-x86_64-windows.zip) (Windows 10/11, x64;
+[mosh-win-0.1.4-x86_64-windows.zip](docs/mosh-win-0.1.4-x86_64-windows.zip) (Windows 10/11, x64;
 a single `mosh-win.exe`, no installer). SHA-256 checksums are in
 [docs/SHA256SUMS.txt](docs/SHA256SUMS.txt):
 
 ```
-05ed64bd2fe8f641248e1be443e994c7667eccb499d2384023d88714f11f19ff  mosh-win-0.1.3-x86_64-windows.zip
-286645111b5afcc83344a539623ce0e45555c3618f301543f3f5a17df9212c28  mosh-win.exe
+54a2a15da3490433de06d699da55f7041cfe2b295dd39a598314bed9bc7e365d  mosh-win-0.1.4-x86_64-windows.zip
+bab128459479ec8fb5877bb7518d9399c08d32a15ff89461876110866ae5ef3f  mosh-win.exe
 ```
 
-Verify with `Get-FileHash .\mosh-win-0.1.3-x86_64-windows.zip`.
+Verify with `Get-FileHash .\mosh-win-0.1.4-x86_64-windows.zip`.
 
 ## Usage
 
@@ -47,6 +47,16 @@ $env:MOSH_WIN_SSH = "ssh -F G:\path\to\config"
 
 Run `mosh-win --help` for all options. The server needs UDP ports 60000-61000 reachable
 (or pick one with `-p`).
+
+### Copying large selections (OSC 52)
+
+Copies made on the server with OSC 52 (tmux, herdr, vim, ...) are written straight to
+the Windows clipboard. mosh-win accepts up to 4 MiB, but a stock mosh-server 1.4 cuts
+OSC 52 strings at 16 KiB (about 12 KB of text), and the copy is then lost. To copy more,
+build mosh-server 1.4.0 with `MAXIMUM_CLIPBOARD_SIZE` in
+`src/terminal/terminaldispatcher.cc` raised (for example to `4*1024*1024`) and point
+mosh-win at it with `--server=/path/to/mosh-server`, or put it first in the `PATH` that
+non-interactive ssh commands see. Multiplexers can have limits of their own.
 
 ## Build
 

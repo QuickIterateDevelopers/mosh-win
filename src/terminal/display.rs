@@ -160,7 +160,7 @@ impl Display {
         }
 
         /* has clipboard changed? */
-        if f.clipboard() != frame.last_frame.clipboard() {
+        if !f.same_clipboard(&frame.last_frame) {
             frame.append("\x1b]52;c;");
             frame.str.extend(f.clipboard().iter());
             frame.str.push('\x07');
