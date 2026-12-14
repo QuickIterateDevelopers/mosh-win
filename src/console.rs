@@ -10,6 +10,7 @@ use std::sync::mpsc::Sender;
 use windows_sys::Win32::System::Console::*;
 
 use crate::client::Event;
+use crate::mouse::MouseInput;
 
 type Handle = windows_sys::Win32::Foundation::HANDLE;
 
@@ -100,8 +101,40 @@ pub fn write_out(s: &str) {
     let _ = out.flush();
 }
 
+/// Sends the collected UTF-16 input as UTF-8 bytes. Returns false once the
+/// receiver is gone.
+fn flush_units(tx: &Sender<Event>, units: &mut Vec<u16>, pending_high: &mut Option<u16>) -> bool {
+    if units.is_empty() {
+        return true;
+    }
+    let mut all = Vec::with_capacity(units.len() + 1);
+    if let Some(h) = pending_high.take() {
+        all.push(h);
+    }
+    all.append(units);
+    // keep an unpaired trailing high surrogate for the next batch
+    if let Some(&last) = all.last() {
+        if (0xD800..0xDC00).contains(&last) {
+            *pending_high = all.pop();
+        }
+    }
+    let s = String::from_utf16_lossy(&all);
+    s.is_empty() || tx.send(Event::Input(s.into_bytes())).is_ok()
+}
+
+/// Top-left cell of the visible window in the screen buffer: mouse records
+/// use buffer coordinates (under a pseudo console the two are the same).
+fn window_origin() -> (i32, i32) {
+    let mut info: CONSOLE_SCREEN_BUFFER_INFO = unsafe { std::mem::zeroed() };
+    if unsafe { GetConsoleScreenBufferInfo(std_handle(STD_OUTPUT_HANDLE), &mut info) } == 0 {
+        return (0, 0);
+    }
+    (info.srWindow.Left as i32, info.srWindow.Top as i32)
+}
+
 /// Reads console input records on a background thread and forwards the
-/// VT byte stream (UTF-8) and resize notifications to the main loop.
+/// VT byte stream (UTF-8), mouse records and resize notifications to the
+/// main loop.
 pub fn spawn_input_thread(tx: Sender<Event>) {
     std::thread::spawn(move || {
         let hin = std_handle(STD_INPUT_HANDLE);
@@ -128,26 +161,30 @@ pub fn spawn_input_thread(tx: Sender<Event>) {
                             units.push(ch);
                         }
                     }
+                    MOUSE_EVENT => {
+                        // keep key and mouse input in order
+                        if !flush_units(&tx, &mut units, &mut pending_high) {
+                            return;
+                        }
+                        let m = unsafe { rec.Event.MouseEvent };
+                        let (left, top) = window_origin();
+                        let ev = MouseInput {
+                            x: m.dwMousePosition.X as i32 - left,
+                            y: m.dwMousePosition.Y as i32 - top,
+                            buttons: m.dwButtonState,
+                            keys: m.dwControlKeyState,
+                            flags: m.dwEventFlags,
+                        };
+                        if tx.send(Event::Mouse(ev)).is_err() {
+                            return;
+                        }
+                    }
                     WINDOW_BUFFER_SIZE_EVENT => resized = true,
                     _ => {}
                 }
             }
-            if !units.is_empty() {
-                let mut all = Vec::with_capacity(units.len() + 1);
-                if let Some(h) = pending_high.take() {
-                    all.push(h);
-                }
-                all.extend(units);
-                // keep an unpaired trailing high surrogate for the next batch
-                if let Some(&last) = all.last() {
-                    if (0xD800..0xDC00).contains(&last) {
-                        pending_high = all.pop();
-                    }
-                }
-                let s = String::from_utf16_lossy(&all);
-                if !s.is_empty() && tx.send(Event::Input(s.into_bytes())).is_err() {
-                    return;
-                }
+            if !flush_units(&tx, &mut units, &mut pending_high) {
+                return;
             }
             if resized && tx.send(Event::Resize).is_err() {
                 return;

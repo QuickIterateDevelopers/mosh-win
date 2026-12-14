@@ -11,6 +11,7 @@ use std::time::Duration;
 use crate::clipboard;
 use crate::complete::Complete;
 use crate::console;
+use crate::mouse::{MouseEncoder, MouseInput};
 use crate::network::{Connection, Datagram};
 use crate::overlay::{DisplayPreference, OverlayManager};
 use crate::terminal::display::Display;
@@ -22,6 +23,7 @@ use crate::user::{UserEvent, UserStream};
 pub enum Event {
     Net(Datagram),
     Input(Vec<u8>),
+    Mouse(MouseInput),
     Resize,
     InputEof,
     /// Headless testing: print the current screen to stdout.
@@ -50,6 +52,7 @@ struct Client {
     window_size: (i32, i32),
     repaint_requested: bool,
     quit_sequence_started: bool,
+    mouse: MouseEncoder,
     lf_entered: bool,
     escape_key: i32,
     escape_pass_key: u8,
@@ -201,6 +204,13 @@ impl Client {
             Event::Net(d) => self.process_network_input(d),
             Event::Input(bytes) => {
                 if !self.process_user_input(&bytes) {
+                    self.request_exit("Exiting...");
+                }
+            }
+            Event::Mouse(m) => {
+                let ds = &self.local_framebuffer.ds;
+                let bytes = self.mouse.encode(&m, ds.mouse_reporting_mode, ds.mouse_encoding_mode);
+                if !bytes.is_empty() && !self.process_user_input(&bytes) {
                     self.request_exit("Exiting...");
                 }
             }
@@ -363,6 +373,7 @@ pub fn run(cfg: ClientConfig) -> anyhow::Result<bool> {
         window_size,
         repaint_requested: false,
         quit_sequence_started: false,
+        mouse: MouseEncoder::default(),
         lf_entered: false,
         escape_key,
         escape_pass_key,

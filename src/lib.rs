@@ -10,6 +10,7 @@ pub mod clipboard;
 pub mod complete;
 pub mod console;
 pub mod crypto;
+pub mod mouse;
 pub mod network;
 pub mod overlay;
 pub mod proto;
